@@ -1,0 +1,98 @@
+<script>
+  import { createGame } from './engine.js'
+  import vibrator from '@blueos.hardware.vibrator.vibrator'
+
+  export default {
+    data: {},
+
+    onReady() {
+      const canvas = this.$element('stage')
+      this.game = createGame(canvas, {
+        onVibrate(mode) {
+          try {
+            vibrator.vibrate({ mode: mode || 'short' })
+          } catch (e) {
+            console.log('vibrate failed', e)
+          }
+        }
+      })
+      this.game.start()
+    },
+
+    onShow() {
+      if (this.game) this.game.resume()
+    },
+
+    onHide() {
+      if (this.game) this.game.pause()
+    },
+
+    onDestroy() {
+      if (this.game) this.game.stop()
+    },
+
+    onTouchStart(event) {
+      if (this.game) this.game.touchStart(event.touches[0])
+    },
+
+    onTouchMove(event) {
+      if (this.game) this.game.touchMove(event.touches[0])
+    },
+
+    onTouchEnd() {
+      if (this.game) this.game.touchEnd()
+    },
+
+    // BlueOS 表冠旋转事件：direction=true 逆时针（角度 +），false 顺时针（角度 -）
+    onCrownRotate(event) {
+      if (this.game && event) {
+        // BlueOS rotation 事件参数形如 { direction: Boolean } 或 { direction: Number }
+        const dir = event.direction !== false
+        this.game.crownStep(dir)
+      }
+    }
+  }
+</script>
+
+<template>
+  <div class="page">
+    <image class="scene" src="/assets/images/bg_museum.png"></image>
+    <canvas
+      id="stage"
+      class="stage"
+      ontouchstart="onTouchStart"
+      ontouchmove="onTouchMove"
+      ontouchend="onTouchEnd"
+      ontouchcancel="onTouchEnd"
+      @rotation="onCrownRotate"
+    ></canvas>
+  </div>
+</template>
+
+<style>
+  .page {
+    position: relative;
+    width: 466px;
+    height: 466px;
+    overflow: hidden;
+    background-color: #82563f;
+  }
+
+  .scene {
+    position: absolute;
+    left: 0;
+    top: -22px;
+    width: 1655px;
+    height: 466px;
+    object-fit: fill;
+  }
+
+  .stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 466px;
+    height: 466px;
+    background-color: transparent;
+  }
+</style>

@@ -1,0 +1,24 @@
+{
+  "package": "com.torfi.professional.watch",
+  "name": "表上神偷",
+  "icon": "/assets/images/logo.png",
+  "versionName": "1.0",
+  "versionCode": 1,
+  "features": [
+    { "name": "blueos.hardware.vibrator.vibrator" }
+  ],
+  "config": {
+    "designWidth": 466
+  },
+  "display": {
+    "backgroundColor": "#2a1a15"
+  },
+  "deviceTypeList": ["watch-round"],
+  "appCategory": ["games"],
+  "router": {
+    "entry": "pages/Home",
+    "pages": {
+      "pages/Home": { "component": "index" }
+    }
+  }
+}

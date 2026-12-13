@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>表上神偷 · 手表预览</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #14100e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #wrap {
+      position: relative;
+      width: 466px;
+      height: 466px;
+      border-radius: 50%;
+      overflow: hidden;
+      box-shadow: 0 0 0 10px #202020, 0 0 40px rgba(0, 0, 0, 0.8);
+    }
+    .bg {
+      position: absolute;
+      inset: 0;
+      background: #82563f url("../src/assets/images/bg_museum.png") left -25px / auto 466px repeat-x;
+    }
+    canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 466px;
+      height: 466px;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div class="bg"></div>
+    <canvas id="stage" width="466" height="466"></canvas>
+  </div>
+
+  <script type="module">
+    import { createGame } from '../src/pages/Game/engine.js'
+
+    // BlueOS 的 canvas 只接受「字重 + 字号」，浏览器还需要字体族才生效，这里做预览适配
+    const proto = CanvasRenderingContext2D.prototype
+    const desc = Object.getOwnPropertyDescriptor(proto, 'font')
+    Object.defineProperty(proto, 'font', {
+      get: desc.get,
+      set(value) {
+        const v = /\d+px$/.test(String(value)) ? value + ' sans-serif' : value
+        desc.set.call(this, v)
+      }
+    })
+
+    const canvas = document.getElementById('stage')
+    const game = createGame(canvas, { onVibrate() {} })
+    window.__game = game
+    game.start()
+
+    function point(e) {
+      const rect = canvas.getBoundingClientRect()
+      return {
+        clientX: (e.clientX - rect.left) * 466 / rect.width,
+        clientY: (e.clientY - rect.top) * 466 / rect.height
+      }
+    }
+
+    canvas.addEventListener('mousedown', (e) => game.touchStart(point(e)))
+    window.addEventListener('mousemove', (e) => game.touchMove(point(e)))
+    window.addEventListener('mouseup', () => game.touchEnd())
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault()
+      game.touchStart(e.touches[0])
+    }, { passive: false })
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault()
+      game.touchMove(e.touches[0])
+    }, { passive: false })
+    canvas.addEventListener('touchend', () => game.touchEnd())
+
+    // 键盘模拟表冠：← 逆时针 / 增加角度，→ 顺时针 / 减少角度；Tab 切换选中部位
+    const BONE_CYCLE = ['R_arm', 'L_arm', 'R_thigh', 'L_thigh', 'R_shin', 'L_shin']
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft')  { game.crownStep(true);  e.preventDefault() }
+      if (e.key === 'ArrowRight') { game.crownStep(false); e.preventDefault() }
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        const d = game.debug
+        const cur = d.snapshot().selectedBone
+        const idx = BONE_CYCLE.indexOf(cur)
+        const next = BONE_CYCLE[(idx + (e.shiftKey ? 5 : 1)) % BONE_CYCLE.length]
+        d.selectBone(next)
+      }
+    })
+  </script>
+</body>
+</html>

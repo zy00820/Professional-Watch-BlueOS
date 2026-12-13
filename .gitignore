@@ -1,0 +1,7 @@
+node_modules/
+build/
+dist/
+*.log
+.DS_Store
+sign/private.pem
+sign/release/private.pem
